@@ -384,7 +384,7 @@ const TRANSLATIONS = {
       dental: {
         id: 'dental' as SpecialtyCategory,
         title: 'Dental Surgery & Cosmetic Dentistry',
-        desc: 'E-max veneers, zirconia crowns, dental implants, and full-mouth rehabilitation. Treatment planning considers facial harmony, bite alignment, and everyday function.',
+        desc: 'Hollywood Smile, E-max veneers, zirconia crowns, dental implants, and full-mouth rehabilitation. Treatment planning considers facial harmony, bite alignment, and everyday function.',
       },
       hair: {
         id: 'hair' as SpecialtyCategory,
@@ -686,7 +686,7 @@ const TRANSLATIONS = {
       dental: {
         id: 'dental' as SpecialtyCategory,
         title: 'جراحة الأسنان وتجميلها',
-        desc: 'قشور إيماكس، وتلبيسات الزيركون، وزراعة الأسنان، وإعادة تأهيل الفم بالكامل. تراعي الخطة العلاجية تناسق الابتسامة مع ملامح الوجه، والإطباق، وكفاءة المضغ.',
+        desc: 'هوليوود سمايل، وقشور إيماكس، وتلبيسات الزيركون، وزراعة الأسنان، وإعادة تأهيل الفم بالكامل. تراعي الخطة العلاجية تناسق الابتسامة مع ملامح الوجه، والإطباق، وكفاءة المضغ.',
       },
       hair: {
         id: 'hair' as SpecialtyCategory,
