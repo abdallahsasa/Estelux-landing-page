@@ -51,8 +51,20 @@ import {
   Car,
   BedDouble,
   Languages,
-  Quote
+  Quote,
+  RefreshCw
 } from 'lucide-react';
+import {
+  ApiError,
+  getAuthStatus,
+  loginAdmin,
+  logoutAdmin,
+  changeAdminPin,
+  createLead,
+  fetchLeads,
+  updateLead,
+  deleteLead,
+} from './api/leadsApi';
 
 /**
  * ESTELUX Istanbul — High-Converting Bilingual Dental Aesthetics & Medical Tourism Landing Page
@@ -104,13 +116,17 @@ const FACEBOOK_URL = 'https://www.facebook.com/esteluxtr';
 const ENV_ADMIN_PIN = (import.meta.env.VITE_ADMIN_PIN || '').trim();
 
 const STORAGE_KEYS = {
-  leads: 'estelux_consultation_leads_v1',
   cases: 'estelux_clinical_cases_v5',
   logo: 'estelux_brand_logo_v4',
   heroPhoto: 'estelux_hero_photo_v5',
-  adminPin: 'estelux_admin_pin_v1',
-  adminSession: 'estelux_admin_auth_session_v1',
+  adminToken: 'estelux_admin_token_v1',
 };
+
+const LEGACY_STORAGE_KEYS = [
+  'estelux_consultation_leads_v1',
+  'estelux_admin_pin_v1',
+  'estelux_admin_auth_session_v1',
+];
 
 const DEFAULT_ASSETS = {
   logo: '/estelux-logo.png',
@@ -263,57 +279,6 @@ const INITIAL_CASES: DentalCase[] = [
     captionEn: 'Before and after photos: Scoliosis treatment',
     captionAr: 'صور قبل وبعد: علاج الجنف',
     visible: true,
-  },
-];
-
-const INITIAL_LEADS: ConsultationLead[] = [
-  {
-    id: 'lead-101',
-    fullName: 'سارة المنصور / Sara Al-Mansoor',
-    countryCode: '+966',
-    phone: '551234890',
-    country: 'Saudi Arabia',
-    email: 'sara.m@example.com',
-    serviceValue: 'dental',
-    timeline: '1-3-months',
-    arrivalDate: '2026-12-18',
-    message: 'أرغب في معرفة تكلفة هوليوود سمايل (20 سن) ومدة الإقامة المطلوبة في إسطنبول.',
-    status: 'new',
-    adminNotes: 'Prefer evening WhatsApp call after 6 PM Istanbul time.',
-    createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-    langSubmitted: 'ar',
-  },
-  {
-    id: 'lead-102',
-    fullName: 'Lukas Schneider',
-    countryCode: '+49',
-    phone: '1704481920',
-    country: 'Germany',
-    email: 'l.schneider@example.de',
-    serviceValue: 'hair',
-    timeline: 'soon',
-    arrivalDate: '2026-12-05',
-    message: 'Interested in DHI / Sapphire FUE hair transplantation with VIP airport transfer.',
-    status: 'contacted',
-    adminNotes: 'Sent photo instructions & treatment itinerary via WhatsApp.',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
-    langSubmitted: 'en',
-  },
-  {
-    id: 'lead-103',
-    fullName: "Aoife O'Connor",
-    countryCode: '+353',
-    phone: '879871122',
-    country: 'Ireland',
-    email: 'aoife.oconnor@example.ie',
-    serviceValue: 'plastic',
-    timeline: '1-3-months',
-    arrivalDate: '2026-12-22',
-    message: 'Looking for consultation regarding rhinoplasty and hotel booking near the clinic.',
-    status: 'booked',
-    adminNotes: 'Confirmed Dublin–Istanbul flight on the 22nd — VIP Transfer arranged.',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 22).toISOString(),
-    langSubmitted: 'en',
   },
 ];
 
@@ -513,6 +478,7 @@ const TRANSLATIONS = {
         service: 'Please select a treatment of interest.',
         email: 'Please enter a valid email address.',
         consent: 'Please agree to be contacted to continue.',
+        submitFailed: 'We could not save your request right now. Please try again or message us directly on WhatsApp.',
       },
       confirmTitle: 'Consultation Request Received!',
       confirmBody:
@@ -550,6 +516,9 @@ const TRANSLATIONS = {
       loginSub: 'Enter your security PIN to manage consultation requests and clinical gallery photos.',
       pinPlaceholder: 'Enter Security PIN',
       pinError: 'Incorrect PIN. Please try again.',
+      rateLimitError: 'Too many failed attempts. Please wait a few minutes and try again.',
+      loginNetworkError: 'Could not connect to the server. Please try again.',
+      sessionExpired: 'Session expired. Please sign in again.',
       loginBtn: 'Unlock Dashboard',
       cancelBtn: 'Return to Landing Page',
       portalTitle: 'ESTELUX Control Center',
@@ -584,7 +553,14 @@ const TRANSLATIONS = {
         statusBooked: 'Booked',
         statusArchived: 'Archived',
         exportCsv: 'Export CSV',
+        refresh: 'Refresh',
+        loading: 'Loading leads...',
+        loadError: 'Could not load leads from the server.',
+        retry: 'Retry',
+        deletedToast: 'Lead deleted permanently.',
+        actionFailed: 'Failed to save change on server. Please try again.',
         empty: 'No consultation messages match your filter.',
+        emptyNoLeads: 'No consultation requests yet.',
         patient: 'Patient',
         service: 'Treatment of interest',
         timeline: 'Travel plan',
@@ -814,6 +790,7 @@ const TRANSLATIONS = {
         service: 'يرجى اختيار العلاج الذي يهمّك.',
         email: 'يرجى إدخال بريد إلكتروني صحيح.',
         consent: 'يرجى الموافقة للمتابعة.',
+        submitFailed: 'تعذر إرسال طلبك حالياً. يرجى المحاولة مرة أخرى أو التواصل معنا مباشرة عبر واتساب.',
       },
       confirmTitle: 'تم استلام طلب الاستشارة بنجاح!',
       confirmBody:
@@ -851,6 +828,9 @@ const TRANSLATIONS = {
       loginSub: 'أدخل رمز الدخول للتحكم في طلبات الاستشارة الواردة وتعديل صور المعرض والشعار.',
       pinPlaceholder: 'أدخل رمز الدخول',
       pinError: 'رمز الدخول غير صحيح. يرجى المحاولة مرة أخرى.',
+      rateLimitError: 'محاولات دخول فاشلة كثيرة. يرجى الانتظار بضع دقائق ثم المحاولة مجدداً.',
+      loginNetworkError: 'تعذر الاتصال بالخادم. يرجى المحاولة مرة أخرى.',
+      sessionExpired: 'انتهت الجلسة. يرجى تسجيل الدخول مجدداً.',
       loginBtn: 'فتح لوحة التحكم',
       cancelBtn: 'العودة إلى صفحة الهبوط',
       portalTitle: 'لوحة تحكم ESTELUX',
@@ -885,7 +865,14 @@ const TRANSLATIONS = {
         statusBooked: 'تم الحجز',
         statusArchived: 'مؤرشف',
         exportCsv: 'تصدير Excel / CSV',
+        refresh: 'تحديث',
+        loading: 'جاري تحميل الطلبات...',
+        loadError: 'تعذر تحميل الطلبات من الخادم.',
+        retry: 'إعادة المحاولة',
+        deletedToast: 'تم حذف الطلب نهائياً.',
+        actionFailed: 'تعذر حفظ التعديل على الخادم. يرجى المحاولة مرة أخرى.',
         empty: 'لا توجد رسائل تطابق خيارات البحث الحالية.',
+        emptyNoLeads: 'لا توجد طلبات استشارة بعد.',
         patient: 'المراجع',
         service: 'العلاج الذي يهمّك',
         timeline: 'موعد السفر المتوقع',
@@ -999,33 +986,30 @@ export function App() {
     return hash === '#admin' || hash.startsWith('#admin/') || params.get('admin') === '1';
   };
 
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+  const [adminToken, setAdminToken] = useState<string>(() => {
     try {
-      return sessionStorage.getItem(STORAGE_KEYS.adminSession) === '1';
+      return sessionStorage.getItem(STORAGE_KEYS.adminToken) || '';
     } catch {
-      return false;
+      return '';
     }
   });
+  const isAuthenticated = Boolean(adminToken);
 
   const [view, setView] = useState<ViewMode>(() => {
     if (!isSecretAdminUrl()) return 'landing';
     try {
-      return sessionStorage.getItem(STORAGE_KEYS.adminSession) === '1' ? 'admin' : 'login';
+      return sessionStorage.getItem(STORAGE_KEYS.adminToken) ? 'admin' : 'login';
     } catch {
       return 'login';
     }
   });
 
   const [adminTab, setAdminTab] = useState<AdminTab>('leads');
-  const [adminPin, setAdminPin] = useState<string>(() => {
-    try {
-      return localStorage.getItem(STORAGE_KEYS.adminPin) || ENV_ADMIN_PIN;
-    } catch {
-      return ENV_ADMIN_PIN;
-    }
-  });
+  const [serverPinConfigured, setServerPinConfigured] = useState<boolean | null>(null);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
+  const [loginErrorMsg, setLoginErrorMsg] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
 
   // Change PIN Modal State
   const [pinModalOpen, setPinModalOpen] = useState(false);
@@ -1033,16 +1017,14 @@ export function App() {
   const [newPinField, setNewPinField] = useState('');
   const [confirmPinField, setConfirmPinField] = useState('');
   const [pinChangeError, setPinChangeError] = useState('');
+  const [pinChangeLoading, setPinChangeLoading] = useState(false);
 
-  // Persistent Leads, Gallery Cases, Brand Logo & Hero Photo State
-  const [leads, setLeads] = useState<ConsultationLead[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.leads);
-      return saved ? JSON.parse(saved) : INITIAL_LEADS;
-    } catch {
-      return INITIAL_LEADS;
-    }
-  });
+  // Server-Synced Leads + Persistent Gallery Cases, Brand Logo & Hero Photo State
+  const [leads, setLeads] = useState<ConsultationLead[]>([]);
+  const [leadsLoading, setLeadsLoading] = useState(false);
+  const [leadsError, setLeadsError] = useState('');
+  const [deletingLeadId, setDeletingLeadId] = useState<string | null>(null);
+  const noteTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const [dentalCases, setDentalCases] = useState<DentalCase[]>(() => {
     try {
@@ -1125,13 +1107,20 @@ export function App() {
     }, 2800);
   };
 
+  // Purge legacy localStorage leads/PIN keys & clear pending note timers on unmount
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEYS.leads, JSON.stringify(leads));
+      LEGACY_STORAGE_KEYS.forEach((key) => {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
+      });
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors
     }
-  }, [leads]);
+    return () => {
+      Object.values(noteTimersRef.current).forEach((timer) => clearTimeout(timer));
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -1157,16 +1146,77 @@ export function App() {
     }
   }, [heroPhoto]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.adminPin, adminPin);
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [adminPin]);
-
   const isRTL = lang === 'ar';
   const t = TRANSLATIONS[lang];
+
+  const handleUnauthorized = () => {
+    setAdminToken('');
+    try {
+      sessionStorage.removeItem(STORAGE_KEYS.adminToken);
+    } catch {
+      // Ignore storage errors
+    }
+    setLeads([]);
+    setLeadsError('');
+    setPinModalOpen(false);
+    setPinInput('');
+    setPinError(true);
+    setLoginErrorMsg(t.admin.sessionExpired);
+    setView('login');
+  };
+
+  const loadLeads = async (token: string) => {
+    if (!token) return;
+    setLeadsLoading(true);
+    setLeadsError('');
+    try {
+      const serverLeads = await fetchLeads(token);
+      setLeads(serverLeads);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        handleUnauthorized();
+      } else {
+        setLeadsError(t.admin.leads.loadError);
+      }
+    } finally {
+      setLeadsLoading(false);
+    }
+  };
+
+  const saveLeadNotes = async (leadId: string, notes: string) => {
+    if (!adminToken) return;
+    try {
+      const updated = await updateLead(adminToken, leadId, { adminNotes: notes });
+      setLeads((prev) => prev.map((item) => (item.id === leadId ? updated : item)));
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        handleUnauthorized();
+      } else {
+        showToast(t.admin.leads.actionFailed);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (view !== 'login') return;
+    let active = true;
+    getAuthStatus()
+      .then((res) => {
+        if (active) setServerPinConfigured(res.configured);
+      })
+      .catch(() => {
+        // Ignore status check error
+      });
+    return () => {
+      active = false;
+    };
+  }, [view]);
+
+  useEffect(() => {
+    if (view === 'admin' && adminToken) {
+      loadLeads(adminToken);
+    }
+  }, [view, adminToken]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -1287,32 +1337,35 @@ export function App() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
+    setErrors((prev) => {
+      if (!prev.submit) return prev;
+      const next = { ...prev };
+      delete next.submit;
+      return next;
+    });
 
-    const newLead: ConsultationLead = {
-      id: `lead-${Date.now()}`,
-      fullName: fullName.trim(),
-      countryCode,
-      phone: phone.trim(),
-      country: country.trim(),
-      email: email.trim(),
-      serviceValue: selectedServiceValue,
-      timeline: selectedTimeline,
-      arrivalDate: arrivalDate.trim() || undefined,
-      message: message.trim(),
-      status: 'new',
-      adminNotes: '',
-      createdAt: new Date().toISOString(),
-      langSubmitted: lang,
-    };
+    try {
+      const savedLead = await createLead({
+        fullName: fullName.trim(),
+        countryCode,
+        phone: phone.trim(),
+        country: country.trim(),
+        email: email.trim(),
+        serviceValue: selectedServiceValue,
+        timeline: selectedTimeline,
+        arrivalDate: arrivalDate.trim() || undefined,
+        message: message.trim(),
+        langSubmitted: lang,
+      });
 
-    setTimeout(() => {
-      setLeads((prev) => [newLead, ...prev]);
-      setLastSubmittedLead(newLead);
-      setSubmitting(false);
+      if (adminToken) {
+        setLeads((prev) => [savedLead, ...prev]);
+      }
+      setLastSubmittedLead(savedLead);
       setSubmitted(true);
       setFullName('');
       setPhone('');
@@ -1320,7 +1373,11 @@ export function App() {
       setArrivalDate('');
       setEmail('');
       setMessage('');
-    }, 380);
+    } catch {
+      setErrors((prev) => ({ ...prev, submit: t.form.errors.submitFailed }));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const buildWhatsAppLinkFromLead = (lead: ConsultationLead) => {
@@ -1408,47 +1465,56 @@ export function App() {
     reader.readAsDataURL(file);
   };
 
-  // Admin Login / First-Time PIN Setup Handler (No hardcoded secrets in source code)
-  const handleAdminLogin = (e: React.FormEvent) => {
+  // Admin Login / First-Time PIN Setup Handler (Verified against server SQLite DB)
+  const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const entered = pinInput.trim();
-    if (!adminPin) {
-      if (entered.length < 4) {
-        setPinError(true);
-        return;
-      }
-      setAdminPin(entered);
-      setIsAuthenticated(true);
-      try {
-        sessionStorage.setItem(STORAGE_KEYS.adminSession, '1');
-      } catch {
-        // Ignore session storage errors
-      }
-      setPinError(false);
-      setPinInput('');
-      setView('admin');
+    if (entered.length < 4) {
+      setPinError(true);
+      setLoginErrorMsg(t.admin.pinError);
       return;
     }
-    if (entered === adminPin) {
-      setIsAuthenticated(true);
+    if (serverPinConfigured === false && ENV_ADMIN_PIN && entered !== ENV_ADMIN_PIN) {
+      setPinError(true);
+      setLoginErrorMsg(t.admin.pinError);
+      return;
+    }
+
+    setLoginLoading(true);
+    setPinError(false);
+    setLoginErrorMsg('');
+
+    try {
+      const token = await loginAdmin(entered);
       try {
-        sessionStorage.setItem(STORAGE_KEYS.adminSession, '1');
+        sessionStorage.setItem(STORAGE_KEYS.adminToken, token);
       } catch {
         // Ignore session storage errors
       }
-      setPinError(false);
+      setAdminToken(token);
       setPinInput('');
+      setPinError(false);
+      setLoginErrorMsg('');
       setView('admin');
-    } else {
+    } catch (err) {
       setPinError(true);
+      if (err instanceof ApiError && err.status === 429) {
+        setLoginErrorMsg(t.admin.rateLimitError);
+      } else if (err instanceof ApiError && (err.status === 401 || err.status === 400)) {
+        setLoginErrorMsg(t.admin.pinError);
+      } else {
+        setLoginErrorMsg(t.admin.loginNetworkError);
+      }
+    } finally {
+      setLoginLoading(false);
     }
   };
 
   // Change Admin PIN Handler
-  const handleUpdatePin = (e: React.FormEvent) => {
+  const handleUpdatePin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (currentPinField.trim() !== adminPin) {
-      setPinChangeError(t.admin.pinModal.errCurrent);
+    if (!adminToken) {
+      handleUnauthorized();
       return;
     }
     if (newPinField.trim().length < 4) {
@@ -1459,13 +1525,28 @@ export function App() {
       setPinChangeError(t.admin.pinModal.errMismatch);
       return;
     }
-    setAdminPin(newPinField.trim());
-    setCurrentPinField('');
-    setNewPinField('');
-    setConfirmPinField('');
+
+    setPinChangeLoading(true);
     setPinChangeError('');
-    setPinModalOpen(false);
-    showToast(t.admin.pinModal.successToast);
+    try {
+      await changeAdminPin(adminToken, currentPinField.trim(), newPinField.trim());
+      setCurrentPinField('');
+      setNewPinField('');
+      setConfirmPinField('');
+      setPinChangeError('');
+      setPinModalOpen(false);
+      showToast(t.admin.pinModal.successToast);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        handleUnauthorized();
+      } else if (err instanceof ApiError && err.code === 'invalid_current_pin') {
+        setPinChangeError(t.admin.pinModal.errCurrent);
+      } else {
+        setPinChangeError(t.admin.loginNetworkError);
+      }
+    } finally {
+      setPinChangeLoading(false);
+    }
   };
 
   // Export Leads to CSV
@@ -1870,6 +1951,7 @@ export function App() {
                   onChange={(e) => {
                     setPinInput(e.target.value);
                     setPinError(false);
+                    setLoginErrorMsg('');
                   }}
                   placeholder={t.admin.pinPlaceholder}
                   autoFocus
@@ -1878,16 +1960,18 @@ export function App() {
                 />
                 {pinError && (
                   <p className="mt-2 text-xs text-red-700 text-center font-semibold">
-                    {t.admin.pinError}
+                    {loginErrorMsg || t.admin.pinError}
                   </p>
                 )}
               </div>
 
               <button
                 type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#9A4F3E] hover:bg-[#7D3D2E] text-white font-bold text-sm transition-colors cursor-pointer"
+                disabled={loginLoading}
+                className="w-full min-h-[48px] rounded-xl bg-[#9A4F3E] hover:bg-[#7D3D2E] disabled:opacity-60 text-white font-bold text-sm transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
               >
-                {t.admin.loginBtn}
+                {loginLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{t.admin.loginBtn}</span>
               </button>
             </form>
 
@@ -1948,11 +2032,17 @@ export function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setIsAuthenticated(false);
+                  const tokenToRevoke = adminToken;
+                  setAdminToken('');
+                  setLeads([]);
+                  setLeadsError('');
                   try {
-                    sessionStorage.removeItem(STORAGE_KEYS.adminSession);
+                    sessionStorage.removeItem(STORAGE_KEYS.adminToken);
                   } catch {
                     // Ignore
+                  }
+                  if (tokenToRevoke) {
+                    logoutAdmin(tokenToRevoke).catch(() => {});
                   }
                   exitToLandingPage();
                 }}
@@ -2087,6 +2177,16 @@ export function App() {
 
                   <button
                     type="button"
+                    onClick={() => adminToken && loadLeads(adminToken)}
+                    disabled={leadsLoading}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5D6CE] bg-white hover:border-[#C47D6B] disabled:opacity-60 text-[#1C1918] text-xs font-bold cursor-pointer ms-1"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${leadsLoading ? 'animate-spin' : ''}`} />
+                    <span>{t.admin.leads.refresh}</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={exportLeadsCsv}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFE7DD] hover:bg-[#E5D6CE] text-[#1C1918] text-xs font-bold cursor-pointer ms-1"
                   >
@@ -2096,10 +2196,33 @@ export function App() {
                 </div>
               </div>
 
+              {leadsError && (
+                <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-red-800">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{leadsError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => adminToken && loadLeads(adminToken)}
+                    className="px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer"
+                  >
+                    {t.admin.leads.retry}
+                  </button>
+                </div>
+              )}
+
               {/* Leads Cards List */}
-              {filteredLeads.length === 0 ? (
+              {leadsLoading && leads.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-[#E5D6CE] p-12 flex items-center justify-center gap-2 text-sm text-[#52443F]">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#C47D6B]" />
+                  <span>{t.admin.leads.loading}</span>
+                </div>
+              ) : filteredLeads.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-[#E5D6CE] p-12 text-center text-sm text-[#52443F]">
-                  {t.admin.leads.empty}
+                  {leads.length === 0 && !leadSearch.trim() && leadStatusFilter === 'all'
+                    ? t.admin.leads.emptyNoLeads
+                    : t.admin.leads.empty}
                 </div>
               ) : (
                 <div className="space-y-3.5">
@@ -2166,14 +2289,34 @@ export function App() {
                           <div className="flex flex-wrap items-center gap-2">
                             <select
                               value={lead.status}
-                              onChange={(e) => {
+                              onChange={async (e) => {
                                 const nextStatus = e.target.value as LeadStatus;
+                                const prevStatus = lead.status;
                                 setLeads((prev) =>
                                   prev.map((item) =>
                                     item.id === lead.id ? { ...item, status: nextStatus } : item
                                   )
                                 );
-                                showToast(t.admin.media.savedToast);
+                                try {
+                                  const updated = await updateLead(adminToken, lead.id, {
+                                    status: nextStatus,
+                                  });
+                                  setLeads((prev) =>
+                                    prev.map((item) => (item.id === lead.id ? updated : item))
+                                  );
+                                  showToast(t.admin.media.savedToast);
+                                } catch (err) {
+                                  setLeads((prev) =>
+                                    prev.map((item) =>
+                                      item.id === lead.id ? { ...item, status: prevStatus } : item
+                                    )
+                                  );
+                                  if (err instanceof ApiError && err.status === 401) {
+                                    handleUnauthorized();
+                                  } else {
+                                    showToast(t.admin.leads.actionFailed);
+                                  }
+                                }
                               }}
                               className="min-h-[38px] px-3 rounded-xl border border-[#CDBBB2] bg-[#FAF7F2] text-xs font-bold text-[#1C1918] focus:outline-none focus:ring-2 focus:ring-[#C47D6B]"
                             >
@@ -2195,16 +2338,38 @@ export function App() {
 
                             <button
                               type="button"
-                              onClick={() => {
+                              disabled={deletingLeadId === lead.id}
+                              onClick={async () => {
                                 if (confirmDeleteLeadId === lead.id) {
-                                  setLeads((prev) => prev.filter((item) => item.id !== lead.id));
-                                  setConfirmDeleteLeadId(null);
+                                  setDeletingLeadId(lead.id);
+                                  try {
+                                    await deleteLead(adminToken, lead.id);
+                                    if (noteTimersRef.current[lead.id]) {
+                                      clearTimeout(noteTimersRef.current[lead.id]);
+                                      delete noteTimersRef.current[lead.id];
+                                    }
+                                    setLeads((prev) => prev.filter((item) => item.id !== lead.id));
+                                    setConfirmDeleteLeadId(null);
+                                    showToast(t.admin.leads.deletedToast);
+                                  } catch (err) {
+                                    if (err instanceof ApiError && err.status === 401) {
+                                      handleUnauthorized();
+                                    } else {
+                                      showToast(t.admin.leads.actionFailed);
+                                    }
+                                  } finally {
+                                    setDeletingLeadId(null);
+                                  }
                                 } else {
                                   setConfirmDeleteLeadId(lead.id);
-                                  setTimeout(() => setConfirmDeleteLeadId(null), 3000);
+                                  setTimeout(() => {
+                                    setConfirmDeleteLeadId((curr) =>
+                                      curr === lead.id ? null : curr
+                                    );
+                                  }, 3000);
                                 }
                               }}
-                              className={`inline-flex items-center gap-1 min-h-[38px] px-3 rounded-xl border text-xs font-semibold cursor-pointer ${confirmDeleteLeadId === lead.id
+                              className={`inline-flex items-center gap-1 min-h-[38px] px-3 rounded-xl border text-xs font-semibold cursor-pointer disabled:opacity-60 ${confirmDeleteLeadId === lead.id
                                 ? 'bg-red-600 text-white border-red-600'
                                 : 'bg-white text-red-700 border-red-200 hover:bg-red-50'
                                 }`}
@@ -2296,6 +2461,20 @@ export function App() {
                                     item.id === lead.id ? { ...item, adminNotes: val } : item
                                   )
                                 );
+                                if (noteTimersRef.current[lead.id]) {
+                                  clearTimeout(noteTimersRef.current[lead.id]);
+                                }
+                                noteTimersRef.current[lead.id] = setTimeout(() => {
+                                  delete noteTimersRef.current[lead.id];
+                                  saveLeadNotes(lead.id, val);
+                                }, 600);
+                              }}
+                              onBlur={(e) => {
+                                if (noteTimersRef.current[lead.id]) {
+                                  clearTimeout(noteTimersRef.current[lead.id]);
+                                  delete noteTimersRef.current[lead.id];
+                                  saveLeadNotes(lead.id, e.target.value);
+                                }
                               }}
                               placeholder={t.admin.leads.notesPlaceholder}
                               className="w-full px-3 py-2 rounded-xl border border-[#CDBBB2] bg-white text-xs sm:text-sm text-[#1C1918] placeholder:text-[#8E7F7A] focus:outline-none focus:ring-2 focus:ring-[#C47D6B]"
@@ -3215,6 +3394,13 @@ export function App() {
                           {errors.consent && <p className="mt-1 text-xs text-red-600">{errors.consent}</p>}
                         </div>
 
+                        {errors.submit && (
+                          <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2 flex items-center gap-2 font-semibold">
+                            <AlertCircle className="w-4 h-4 shrink-0" />
+                            <span>{errors.submit}</span>
+                          </p>
+                        )}
+
                         <button
                           type="submit"
                           disabled={submitting}
@@ -3793,9 +3979,11 @@ export function App() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#9A4F3E] hover:bg-[#7D3D2E] text-white text-xs font-bold cursor-pointer"
+                  disabled={pinChangeLoading}
+                  className="px-4 py-2 rounded-xl bg-[#9A4F3E] hover:bg-[#7D3D2E] disabled:opacity-60 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  {t.admin.pinModal.saveBtn}
+                  {pinChangeLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{t.admin.pinModal.saveBtn}</span>
                 </button>
               </div>
             </form>
