@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import MarketingConsent, {
-  hasActiveMarketingConsent,
+  captureLeadConsentToken,
   trackConfirmedLead,
 } from './MarketingConsent';
 import {
@@ -1344,7 +1344,7 @@ export function App() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
-    const hadConsentBeforeSubmit = hasActiveMarketingConsent();
+    const leadConsentToken = captureLeadConsentToken();
     setSubmitting(true);
     setErrors((prev) => {
       if (!prev.submit) return prev;
@@ -1367,7 +1367,11 @@ export function App() {
         langSubmitted: lang,
       });
 
-      trackConfirmedLead(hadConsentBeforeSubmit);
+      try {
+        trackConfirmedLead(leadConsentToken);
+      } catch {
+        // Keep form confirmation isolated from tracking errors
+      }
 
       if (adminToken) {
         setLeads((prev) => [savedLead, ...prev]);

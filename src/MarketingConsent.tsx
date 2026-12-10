@@ -20,9 +20,12 @@ type Pixel = ((...args: PixelArguments) => void) & {
   loaded?: boolean;
   version?: string;
 };
+
 const browser = window as Window & { fbq?: Pixel; _fbq?: Pixel };
 let ownedPixel: Pixel | undefined;
 let currentConsent: Choice | null = null;
+let consentGrantVersion = 0;
+let activeGrantToken: number | null = null;
 
 function readChoice(): Choice | null {
   try {
@@ -33,25 +36,112 @@ function readChoice(): Choice | null {
   }
 }
 
-function isSafeLandingUrl(): boolean {
-  const url = new URL(window.location.href);
+function containsSensitiveData(raw: string): boolean {
+  if (!raw) return false;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw.replace(/\+/g, ' '));
+  } catch {
+    return true;
+  }
+  const samples = [raw, decoded];
+  for (const sample of samples) {
+    if (/@|%40/i.test(sample)) return true;
+    if (/(?:\+|00)?\d(?:[\s().-]*\d){6,}/.test(sample)) return true;
+    if (/(?:https?|mailto|tel|javascript|data):/i.test(sample)) return true;
+  }
+  return false;
+}
+
+function isSafeParamValue(key: string, value: string): boolean {
+  if (key === 'lang') {
+    return /^(en|ar)$/i.test(value);
+  }
+  if (key === 'fbclid') {
+    return /^[A-Za-z0-9_-]{8,256}$/.test(value) && /[A-Za-z]/.test(value);
+  }
+  if (key === 'utm_id') {
+    return /^[A-Za-z0-9_-]{1,64}$/.test(value);
+  }
+  if (value.length > 100) return false;
+  if (!/^[A-Za-z0-9 _.-]*$/.test(value)) return false;
+  return !containsSensitiveData(value);
+}
+
+function isSafePageUrl(href: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return false;
+  }
+  if (url.username || url.password) return false;
   if (url.pathname !== '/' || url.hash) return false;
-  for (const key of url.searchParams.keys()) {
+  if (/@|%40/i.test(url.search)) return false;
+  for (const [key, value] of url.searchParams.entries()) {
     if (!/^(lang|fbclid|utm_(source|medium|campaign|id|content|term))$/.test(key)) {
+      return false;
+    }
+    if (!isSafeParamValue(key, value)) {
       return false;
     }
   }
   return true;
 }
 
+function isSafeReferrer(referrer: string): boolean {
+  if (!referrer) return true;
+  let refUrl: URL;
+  try {
+    refUrl = new URL(referrer);
+  } catch {
+    return false;
+  }
+  if (refUrl.protocol !== 'http:' && refUrl.protocol !== 'https:') return false;
+  if (refUrl.username || refUrl.password) return false;
+  if (containsSensitiveData(referrer)) return false;
+  if (refUrl.origin === window.location.origin) {
+    return isSafePageUrl(referrer);
+  }
+  if (refUrl.search || refUrl.hash) return false;
+  return !containsSensitiveData(refUrl.pathname);
+}
+
+function isSafeTrackingContext(): boolean {
+  return isSafePageUrl(window.location.href) && isSafeReferrer(document.referrer);
+}
+
 function updatePixel(choice: Choice | null) {
   currentConsent = choice;
-  if (ownedPixel) {
-    ownedPixel('consent', choice === 'accepted' ? 'grant' : 'revoke');
+  if (choice !== 'accepted') {
+    activeGrantToken = null;
+    if (ownedPixel) {
+      try {
+        ownedPixel('consent', 'revoke');
+      } catch {
+        /* Ignore SDK errors during revoke. */
+      }
+    }
     return;
   }
+
+  if (activeGrantToken === null) {
+    consentGrantVersion += 1;
+    activeGrantToken = consentGrantVersion;
+  }
+
+  if (ownedPixel) {
+    if (!isSafeTrackingContext()) return;
+    try {
+      ownedPixel('consent', 'grant');
+    } catch {
+      /* Ignore SDK errors during grant. */
+    }
+    return;
+  }
+
   // An existing Pixel means another integration owns it. Avoid adding a second.
-  if (!pixelId || choice !== 'accepted' || browser.fbq || !isSafeLandingUrl()) return;
+  if (!pixelId || browser.fbq || !isSafeTrackingContext()) return;
 
   const fbq: Pixel = (...args) => {
     if (fbq.callMethod) fbq.callMethod(...args);
@@ -72,25 +162,31 @@ function updatePixel(choice: Choice | null) {
   document.head.appendChild(script);
 }
 
-export function hasActiveMarketingConsent(): boolean {
-  return Boolean(
-    pixelId &&
-      ownedPixel &&
-      currentConsent === 'accepted' &&
-      readChoice() === 'accepted' &&
-      isSafeLandingUrl()
-  );
+export function captureLeadConsentToken(): number | null {
+  if (
+    !pixelId ||
+    !ownedPixel ||
+    activeGrantToken === null ||
+    currentConsent !== 'accepted' ||
+    readChoice() !== 'accepted' ||
+    !isSafeTrackingContext()
+  ) {
+    return null;
+  }
+  return activeGrantToken;
 }
 
-export function trackConfirmedLead(hadConsentBeforeSubmit: boolean): boolean {
+export function trackConfirmedLead(consentToken: number | null): boolean {
   if (
     !leadEnabled ||
     !pixelId ||
-    !hadConsentBeforeSubmit ||
+    consentToken === null ||
+    activeGrantToken === null ||
+    activeGrantToken !== consentToken ||
     !ownedPixel ||
     currentConsent !== 'accepted' ||
     readChoice() !== 'accepted' ||
-    !isSafeLandingUrl()
+    !isSafeTrackingContext()
   ) {
     return false;
   }
