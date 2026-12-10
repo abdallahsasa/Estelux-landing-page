@@ -36,7 +36,31 @@ function readChoice(): Choice | null {
   }
 }
 
-function containsSensitiveData(raw: string): boolean {
+const ALLOWED_UTM_SOURCES = new Set(['meta', 'facebook', 'fb', 'instagram', 'ig']);
+const ALLOWED_UTM_MEDIUMS = new Set([
+  'paid',
+  'paid_social',
+  'cpc',
+  'cpm',
+  'social',
+  'ad',
+  'ads',
+]);
+const ALLOWED_UTM_CAMPAIGNS = new Set(['estelux_de_leads_02', 'estelux-de-leads-02']);
+const ALLOWED_ESTELUX_ORIGINS = new Set([
+  'https://esteluxclinic.net',
+  'https://www.esteluxclinic.net',
+]);
+const ALLOWED_EXTERNAL_REFERRER_ORIGINS = new Set([
+  'https://www.facebook.com',
+  'https://m.facebook.com',
+  'https://l.facebook.com',
+  'https://lm.facebook.com',
+  'https://www.instagram.com',
+  'https://l.instagram.com',
+]);
+
+function hasSensitivePattern(raw: string): boolean {
   if (!raw) return false;
   let decoded: string;
   try {
@@ -54,18 +78,48 @@ function containsSensitiveData(raw: string): boolean {
 }
 
 function isSafeParamValue(key: string, value: string): boolean {
+  if (hasSensitivePattern(value)) return false;
+  const lower = value.toLowerCase();
   if (key === 'lang') {
-    return /^(en|ar)$/i.test(value);
+    return lower === 'en' || lower === 'ar';
   }
-  if (key === 'fbclid') {
-    return /^[A-Za-z0-9_-]{8,256}$/.test(value) && /[A-Za-z]/.test(value);
+  if (key === 'utm_source') {
+    return ALLOWED_UTM_SOURCES.has(lower);
   }
-  if (key === 'utm_id') {
-    return /^[A-Za-z0-9_-]{1,64}$/.test(value);
+  if (key === 'utm_medium') {
+    return ALLOWED_UTM_MEDIUMS.has(lower);
   }
-  if (value.length > 100) return false;
-  if (!/^[A-Za-z0-9 _.-]*$/.test(value)) return false;
-  return !containsSensitiveData(value);
+  if (key === 'utm_campaign') {
+    return ALLOWED_UTM_CAMPAIGNS.has(lower);
+  }
+  return false;
+}
+
+function stripUntrustedFbclid(): void {
+  let url: URL;
+  try {
+    url = new URL(window.location.href);
+  } catch {
+    return;
+  }
+  const fbclidKeys: string[] = [];
+  for (const key of url.searchParams.keys()) {
+    if (key.toLowerCase() === 'fbclid') {
+      fbclidKeys.push(key);
+    }
+  }
+  if (fbclidKeys.length === 0) return;
+
+  for (const key of fbclidKeys) {
+    url.searchParams.delete(key);
+  }
+  const nextSearch = url.searchParams.toString();
+  const nextUrl = `${url.pathname}${nextSearch ? `?${nextSearch}` : ''}${url.hash}`;
+  try {
+    window.history.replaceState(window.history.state, '', nextUrl);
+  } catch {
+    /* If replaceState fails, isSafePageUrl will still see fbclid and skip tracking. */
+  }
 }
 
 function isSafePageUrl(href: string): boolean {
@@ -75,11 +129,12 @@ function isSafePageUrl(href: string): boolean {
   } catch {
     return false;
   }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
   if (url.username || url.password) return false;
   if (url.pathname !== '/' || url.hash) return false;
   if (/@|%40/i.test(url.search)) return false;
   for (const [key, value] of url.searchParams.entries()) {
-    if (!/^(lang|fbclid|utm_(source|medium|campaign|id|content|term))$/.test(key)) {
+    if (key.toLowerCase() === 'fbclid') {
       return false;
     }
     if (!isSafeParamValue(key, value)) {
@@ -97,14 +152,24 @@ function isSafeReferrer(referrer: string): boolean {
   } catch {
     return false;
   }
-  if (refUrl.protocol !== 'http:' && refUrl.protocol !== 'https:') return false;
   if (refUrl.username || refUrl.password) return false;
-  if (containsSensitiveData(referrer)) return false;
-  if (refUrl.origin === window.location.origin) {
+  if (
+    refUrl.origin === window.location.origin ||
+    ALLOWED_ESTELUX_ORIGINS.has(refUrl.origin)
+  ) {
     return isSafePageUrl(referrer);
   }
-  if (refUrl.search || refUrl.hash) return false;
-  return !containsSensitiveData(refUrl.pathname);
+  if (!ALLOWED_EXTERNAL_REFERRER_ORIGINS.has(refUrl.origin)) return false;
+  if (refUrl.port !== '') return false;
+  if (refUrl.search || refUrl.hash || referrer.includes('?') || referrer.includes('#')) {
+    return false;
+  }
+  return refUrl.pathname === '/' || refUrl.pathname === '';
+}
+
+function prepareSafeTrackingContext(): boolean {
+  stripUntrustedFbclid();
+  return isSafePageUrl(window.location.href) && isSafeReferrer(document.referrer);
 }
 
 function isSafeTrackingContext(): boolean {
@@ -131,7 +196,7 @@ function updatePixel(choice: Choice | null) {
   }
 
   if (ownedPixel) {
-    if (!isSafeTrackingContext()) return;
+    if (!prepareSafeTrackingContext()) return;
     try {
       ownedPixel('consent', 'grant');
     } catch {
@@ -141,7 +206,7 @@ function updatePixel(choice: Choice | null) {
   }
 
   // An existing Pixel means another integration owns it. Avoid adding a second.
-  if (!pixelId || browser.fbq || !isSafeTrackingContext()) return;
+  if (!pixelId || browser.fbq || !prepareSafeTrackingContext()) return;
 
   const fbq: Pixel = (...args) => {
     if (fbq.callMethod) fbq.callMethod(...args);
@@ -186,7 +251,7 @@ export function trackConfirmedLead(consentToken: number | null): boolean {
     !ownedPixel ||
     currentConsent !== 'accepted' ||
     readChoice() !== 'accepted' ||
-    !isSafeTrackingContext()
+    !prepareSafeTrackingContext()
   ) {
     return false;
   }
