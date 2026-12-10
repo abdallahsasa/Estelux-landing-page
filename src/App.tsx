@@ -1,4 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import MarketingConsent, {
+  hasActiveMarketingConsent,
+  trackConfirmedLead,
+} from './MarketingConsent';
 import {
   Phone,
   MessageCircle,
@@ -1340,6 +1344,7 @@ export function App() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+    const hadConsentBeforeSubmit = hasActiveMarketingConsent();
     setSubmitting(true);
     setErrors((prev) => {
       if (!prev.submit) return prev;
@@ -1361,6 +1366,8 @@ export function App() {
         message: message.trim(),
         langSubmitted: lang,
       });
+
+      trackConfirmedLead(hadConsentBeforeSubmit);
 
       if (adminToken) {
         setLeads((prev) => [savedLead, ...prev]);
@@ -3727,6 +3734,8 @@ export function App() {
             >
               {t.footer.privacy}
             </button>
+
+            {view === 'landing' && <MarketingConsent isRTL={isRTL} />}
 
             <span>{t.footer.rights}</span>
           </div>
