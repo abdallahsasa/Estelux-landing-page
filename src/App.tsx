@@ -977,17 +977,37 @@ const SpecialtyIcon = ({
 
 const SUPPORT_ICONS = [Car, BedDouble, Languages, HeartHandshake];
 
+const LANG_PREF_KEY = 'estelux_preferred_lang_v1';
+type SiteLocale = 'en' | 'ar' | 'de';
+
+function detectBrowserLocale(): SiteLocale {
+  if (typeof navigator === 'undefined') return 'en';
+  const candidates =
+    Array.isArray(navigator.languages) && navigator.languages.length > 0
+      ? navigator.languages
+      : [navigator.language || ''];
+  for (const raw of candidates) {
+    const code = String(raw || '').toLowerCase().trim();
+    if (code === 'de' || code.startsWith('de-')) return 'de';
+    if (code === 'ar' || code.startsWith('ar-')) return 'ar';
+    if (code === 'en' || code.startsWith('en-')) return 'en';
+  }
+  return 'en';
+}
+
+function readSavedLocale(): SiteLocale | null {
+  try {
+    const saved = localStorage.getItem(LANG_PREF_KEY);
+    return saved === 'en' || saved === 'ar' || saved === 'de' ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 export function App() {
   const isGermanImplantRoute = () =>
     typeof window !== 'undefined' &&
     /^\/de\/zahnimplantate\/?$/i.test(window.location.pathname);
-
-  const [isGermanRoute, setIsGermanRoute] = useState<boolean>(() => isGermanImplantRoute());
-  const [lang, setLang] = useState<Language>(() => {
-    if (typeof window === 'undefined') return 'en';
-    return new URLSearchParams(window.location.search).get('lang') === 'ar' ? 'ar' : 'en';
-  });
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isSecretAdminUrl = () => {
     if (typeof window === 'undefined') return false;
@@ -995,6 +1015,24 @@ export function App() {
     const params = new URLSearchParams(window.location.search);
     return hash === '#admin' || hash.startsWith('#admin/') || params.get('admin') === '1';
   };
+
+  const resolveInitialLocale = (): SiteLocale => {
+    if (typeof window === 'undefined') return 'en';
+    if (isGermanImplantRoute()) return 'de';
+    const param = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
+    if (param === 'ar' || param === 'en' || param === 'de') return param;
+    if (isSecretAdminUrl()) return 'en';
+    const saved = readSavedLocale();
+    if (saved) return saved;
+    return detectBrowserLocale();
+  };
+
+  const initialLocale = resolveInitialLocale();
+  const [isGermanRoute, setIsGermanRoute] = useState<boolean>(
+    () => !isSecretAdminUrl() && initialLocale === 'de'
+  );
+  const [lang, setLang] = useState<Language>(() => (initialLocale === 'ar' ? 'ar' : 'en'));
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [adminToken, setAdminToken] = useState<string>(() => {
     try {
@@ -1229,11 +1267,37 @@ export function App() {
   }, [view, adminToken]);
 
   useEffect(() => {
-    if (view === 'landing' && isGermanRoute) return;
+    if (view === 'landing' && isGermanRoute) {
+      if (typeof window !== 'undefined' && !isGermanImplantRoute()) {
+        window.history.replaceState(null, '', '/de/zahnimplantate');
+      }
+      return;
+    }
     document.documentElement.lang = lang;
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
     document.title = t.pageTitle;
   }, [lang, isRTL, t.pageTitle, view, isGermanRoute]);
+
+  const switchSiteLocale = (target: SiteLocale) => {
+    try {
+      localStorage.setItem(LANG_PREF_KEY, target);
+    } catch {
+      // Ignore storage errors
+    }
+    if (target === 'de') {
+      if (typeof window !== 'undefined') {
+        window.history.pushState(null, '', '/de/zahnimplantate');
+      }
+      setIsGermanRoute(true);
+      setView('landing');
+      return;
+    }
+    if (typeof window !== 'undefined' && view === 'landing') {
+      window.history.pushState(null, '', `/?lang=${target}`);
+    }
+    setLang(target);
+    setIsGermanRoute(false);
+  };
 
   // Sync secret admin route & /de/zahnimplantate route on hashchange / popstate
   useEffect(() => {
@@ -1732,14 +1796,7 @@ export function App() {
   if (view === 'landing' && isGermanRoute) {
     return (
       <GermanImplantPage
-        onNavigateLanguage={(targetLang) => {
-          if (typeof window !== 'undefined') {
-            window.history.pushState(null, '', `/?lang=${targetLang}`);
-          }
-          setLang(targetLang);
-          setIsGermanRoute(false);
-          setView('landing');
-        }}
+        onNavigateLanguage={(targetLang) => switchSiteLocale(targetLang)}
         onLeadCreated={(savedLead) => {
           if (adminToken) {
             setLeads((prev) => [savedLead, ...prev]);
@@ -1894,15 +1951,49 @@ export function App() {
               </div>
             )}
 
-            {/* Bilingual Toggle (EN / العربية) */}
-            <button
-              type="button"
-              onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 sm:px-3.5 rounded-xl border border-[#DDB0A5] bg-white hover:border-[#9A4F3E] text-xs font-bold text-[#1C1918] transition-colors cursor-pointer whitespace-nowrap"
+            {/* Trilingual Switcher (DE / EN / AR) */}
+            <div
+              className="inline-flex items-center rounded-xl border border-[#DDB0A5] bg-white p-0.5 text-[11px] sm:text-xs font-bold"
+              aria-label="Language switcher"
+              dir="ltr"
             >
-              <Globe className="w-3.5 h-3.5 text-[#9A4F3E] shrink-0" />
-              <span>{t.nav.langSwitch}</span>
-            </button>
+              {view === 'landing' && (
+                <a
+                  href="/de/zahnimplantate"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    switchSiteLocale('de');
+                  }}
+                  className="px-1.5 sm:px-2.5 min-h-[40px] inline-flex items-center rounded-lg text-[#4A3F3B] hover:text-[#884838]"
+                >
+                  DE
+                </a>
+              )}
+              <button
+                type="button"
+                aria-pressed={lang === 'en'}
+                onClick={() => switchSiteLocale('en')}
+                className={`px-1.5 sm:px-2.5 min-h-[40px] inline-flex items-center rounded-lg transition-colors cursor-pointer ${
+                  lang === 'en'
+                    ? 'bg-[#884838] text-white'
+                    : 'text-[#4A3F3B] hover:text-[#884838]'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                aria-pressed={lang === 'ar'}
+                onClick={() => switchSiteLocale('ar')}
+                className={`px-1.5 sm:px-2.5 min-h-[40px] inline-flex items-center rounded-lg transition-colors cursor-pointer ${
+                  lang === 'ar'
+                    ? 'bg-[#884838] text-white'
+                    : 'text-[#4A3F3B] hover:text-[#884838]'
+                }`}
+              >
+                AR
+              </button>
+            </div>
 
             {view === 'landing' && (
               <>
