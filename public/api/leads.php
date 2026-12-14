@@ -262,7 +262,9 @@ function mapLeadRow(array $row): array
         'status' => (string)$row['status'],
         'adminNotes' => (string)$row['admin_notes'],
         'createdAt' => (string)$row['created_at'],
-        'langSubmitted' => ((string)$row['lang_submitted'] === 'ar') ? 'ar' : 'en',
+        'langSubmitted' => in_array((string)$row['lang_submitted'], ['ar', 'de'], true)
+            ? (string)$row['lang_submitted']
+            : 'en',
     ];
 
     if ((string)$row['timeline'] !== '') {
@@ -403,7 +405,8 @@ try {
         $timeline = strTrunc(trim((string)($body['timeline'] ?? '')), 80);
         $arrivalDate = strTrunc(trim((string)($body['arrivalDate'] ?? '')), 40);
         $message = strTrunc(trim((string)($body['message'] ?? '')), 4000);
-        $langSubmitted = ((string)($body['langSubmitted'] ?? '') === 'ar') ? 'ar' : 'en';
+        $rawLang = (string)($body['langSubmitted'] ?? '');
+        $langSubmitted = in_array($rawLang, ['ar', 'de'], true) ? $rawLang : 'en';
 
         $phoneDigits = preg_replace('/\D/', '', $phone) ?? '';
         if ($fullName === '' || strlen($phoneDigits) < 6 || strlen($phoneDigits) > 15 || $country === '' || $serviceValue === '') {

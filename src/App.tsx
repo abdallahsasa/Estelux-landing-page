@@ -3,6 +3,7 @@ import MarketingConsent, {
   captureLeadConsentToken,
   trackConfirmedLead,
 } from './MarketingConsent';
+import GermanImplantPage from './GermanImplantPage';
 import {
   Phone,
   MessageCircle,
@@ -110,7 +111,7 @@ interface ConsultationLead {
   status: LeadStatus;
   adminNotes: string;
   createdAt: string;
-  langSubmitted: Language;
+  langSubmitted: 'en' | 'ar' | 'de';
 }
 
 const WHATSAPP_DISPLAY = '+90 555 056 55 52';
@@ -977,6 +978,11 @@ const SpecialtyIcon = ({
 const SUPPORT_ICONS = [Car, BedDouble, Languages, HeartHandshake];
 
 export function App() {
+  const isGermanImplantRoute = () =>
+    typeof window !== 'undefined' &&
+    /^\/de\/zahnimplantate\/?$/i.test(window.location.pathname);
+
+  const [isGermanRoute, setIsGermanRoute] = useState<boolean>(() => isGermanImplantRoute());
   const [lang, setLang] = useState<Language>(() => {
     if (typeof window === 'undefined') return 'en';
     return new URLSearchParams(window.location.search).get('lang') === 'ar' ? 'ar' : 'en';
@@ -1223,14 +1229,16 @@ export function App() {
   }, [view, adminToken]);
 
   useEffect(() => {
+    if (view === 'landing' && isGermanRoute) return;
     document.documentElement.lang = lang;
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
     document.title = t.pageTitle;
-  }, [lang, isRTL, t.pageTitle]);
+  }, [lang, isRTL, t.pageTitle, view, isGermanRoute]);
 
-  // Sync secret admin route on hashchange / popstate
+  // Sync secret admin route & /de/zahnimplantate route on hashchange / popstate
   useEffect(() => {
     const syncRoute = () => {
+      setIsGermanRoute(isGermanImplantRoute());
       if (isSecretAdminUrl()) {
         setView(isAuthenticated ? 'admin' : 'login');
       } else {
@@ -1721,6 +1729,26 @@ export function App() {
     );
   };
 
+  if (view === 'landing' && isGermanRoute) {
+    return (
+      <GermanImplantPage
+        onNavigateLanguage={(targetLang) => {
+          if (typeof window !== 'undefined') {
+            window.history.pushState(null, '', `/?lang=${targetLang}`);
+          }
+          setLang(targetLang);
+          setIsGermanRoute(false);
+          setView('landing');
+        }}
+        onLeadCreated={(savedLead) => {
+          if (adminToken) {
+            setLeads((prev) => [savedLead, ...prev]);
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <div
       id="top"
@@ -1768,7 +1796,7 @@ export function App() {
           STICKY MINIMAL LUXURY HEADER (PUBLIC SITE & ADMIN MODE)
       ====================================================================== */}
       <header className="sticky top-0 z-40 bg-[#FCF9F7]/95 backdrop-blur-md border-b border-[#E8C9C1]">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-[74px] flex items-center justify-between gap-4">
+        <div className="max-w-[1200px] mx-auto px-3 sm:px-8 h-[68px] sm:h-[74px] flex items-center justify-between gap-2 sm:gap-4">
           {/* ESTELUX Horizontal Brand Lockup */}
           <a
             href="#top"
@@ -1779,9 +1807,9 @@ export function App() {
               }
             }}
             aria-label={t.nav.homeAria}
-            className="inline-flex items-center gap-2.5 sm:gap-3 group focus:outline-none shrink-0"
+            className="inline-flex items-center gap-2 sm:gap-3 group focus:outline-none min-w-0 shrink"
           >
-            <div className="bg-white rounded-xl px-2 py-1 border border-[#E8C9C1] flex items-center justify-center shrink-0">
+            <div className="bg-white rounded-xl px-1.5 sm:px-2 py-1 border border-[#E8C9C1] flex items-center justify-center shrink-0">
               <img
                 src={brandLogo === DEFAULT_ASSETS.logo ? '/estelux-emblem.png' : brandLogo}
                 alt={t.nav.logoAlt}
@@ -1794,14 +1822,14 @@ export function App() {
                     target.src = DEFAULT_ASSETS.logo;
                   }
                 }}
-                className="h-9 w-auto object-contain block"
+                className="h-8 sm:h-9 w-auto object-contain block"
               />
             </div>
-            <div className="flex flex-col">
-              <span className="text-sm sm:text-base font-extrabold tracking-[0.26em] text-[#9E5B4B] leading-none">
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm sm:text-base font-extrabold tracking-[0.2em] sm:tracking-[0.26em] text-[#9E5B4B] leading-none">
                 ESTELUX
               </span>
-              <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.04em] text-[#6B504A] mt-1 whitespace-nowrap">
+              <span className="hidden sm:block text-[11px] font-medium tracking-[0.04em] text-[#6B504A] mt-1 truncate">
                 {t.brandSubtitle}
               </span>
             </div>
@@ -1826,7 +1854,7 @@ export function App() {
           )}
 
           {/* Right Controls */}
-          <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap">
             {view !== 'landing' && (
               <button
                 type="button"
@@ -1870,7 +1898,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
-              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-[#DDB0A5] bg-white hover:border-[#9A4F3E] text-xs font-bold text-[#1C1918] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 sm:px-3.5 rounded-xl border border-[#DDB0A5] bg-white hover:border-[#9A4F3E] text-xs font-bold text-[#1C1918] transition-colors cursor-pointer whitespace-nowrap"
             >
               <Globe className="w-3.5 h-3.5 text-[#9A4F3E] shrink-0" />
               <span>{t.nav.langSwitch}</span>
@@ -1883,7 +1911,7 @@ export function App() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t.nav.whatsappAria}
-                  className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 sm:px-4 rounded-xl bg-[#157A3E] hover:bg-[#106231] text-white text-xs font-bold transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-2.5 sm:px-4 rounded-xl bg-[#157A3E] hover:bg-[#106231] text-white text-xs font-bold transition-colors whitespace-nowrap"
                 >
                   <MessageCircle className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden sm:inline">{t.nav.whatsapp}</span>
@@ -1894,7 +1922,7 @@ export function App() {
                   onClick={() => setMobileMenuOpen((prev) => !prev)}
                   aria-label="Toggle Menu"
                   aria-expanded={mobileMenuOpen}
-                  className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#DDB0A5] bg-white text-[#1C1918] cursor-pointer shrink-0"
+                  className="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl border border-[#DDB0A5] bg-white text-[#1C1918] cursor-pointer shrink-0"
                 >
                   {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
                 </button>
@@ -3064,11 +3092,11 @@ export function App() {
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-40 -end-40 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle,rgba(178,114,98,0.16),transparent_65%)]"
+              className="pointer-events-none absolute -top-24 end-0 w-[min(420px,100%)] h-[420px] rounded-full bg-[radial-gradient(circle,rgba(178,114,98,0.16),transparent_65%)]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-48 -start-40 w-[480px] h-[480px] rounded-full bg-[radial-gradient(circle,rgba(136,72,56,0.08),transparent_65%)]"
+              className="pointer-events-none absolute -bottom-24 start-0 w-[min(380px,100%)] h-[380px] rounded-full bg-[radial-gradient(circle,rgba(136,72,56,0.08),transparent_65%)]"
             />
 
             <div className="relative max-w-[1220px] mx-auto px-4 sm:px-8 py-8 sm:py-12 lg:py-14 space-y-8 lg:space-y-10">
@@ -3095,7 +3123,7 @@ export function App() {
                     {t.hero.title}
                   </h1>
 
-                  <p className="font-editorial italic text-xl sm:text-2xl text-[#884838] flex items-center gap-3">
+                  <p className="font-editorial italic text-xl sm:text-2xl text-[#884838] flex flex-wrap items-center gap-3">
                     <span>{t.hero.sloganLeft}</span>
                     <span aria-hidden="true" className="h-px w-8 bg-[#B27262]/60" />
                     <span>{t.hero.sloganRight}</span>

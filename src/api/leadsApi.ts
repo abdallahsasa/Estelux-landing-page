@@ -14,7 +14,7 @@ export interface LeadRecord {
   status: LeadStatus;
   adminNotes: string;
   createdAt: string;
-  langSubmitted: 'en' | 'ar';
+  langSubmitted: 'en' | 'ar' | 'de';
 }
 
 export interface CreateLeadInput {
@@ -27,7 +27,7 @@ export interface CreateLeadInput {
   timeline?: string;
   arrivalDate?: string;
   message: string;
-  langSubmitted: 'en' | 'ar';
+  langSubmitted: 'en' | 'ar' | 'de';
 }
 
 export class ApiError extends Error {

@@ -23,9 +23,13 @@ type Pixel = ((...args: PixelArguments) => void) & {
 
 const browser = window as Window & { fbq?: Pixel; _fbq?: Pixel };
 let ownedPixel: Pixel | undefined;
+let sdkState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
+let pixelInitialized = false;
+let pageViewSent = false;
 let currentConsent: Choice | null = null;
 let consentGrantVersion = 0;
 let activeGrantToken: number | null = null;
+let pendingGrantForSdk: number | null = null;
 
 function readChoice(): Choice | null {
   try {
@@ -176,11 +180,41 @@ function isSafeTrackingContext(): boolean {
   return isSafePageUrl(window.location.href) && isSafeReferrer(document.referrer);
 }
 
+function activatePixelForGrant(expectedGrantToken: number): void {
+  if (
+    !pixelId ||
+    !ownedPixel ||
+    sdkState !== 'ready' ||
+    activeGrantToken === null ||
+    activeGrantToken !== expectedGrantToken ||
+    currentConsent !== 'accepted' ||
+    readChoice() !== 'accepted' ||
+    !prepareSafeTrackingContext()
+  ) {
+    return;
+  }
+
+  try {
+    ownedPixel('consent', 'grant');
+    if (!pixelInitialized) {
+      pixelInitialized = true;
+      ownedPixel('init', pixelId);
+    }
+    if (!pageViewSent) {
+      pageViewSent = true;
+      ownedPixel('trackSingle', pixelId, 'PageView');
+    }
+  } catch {
+    /* Ignore SDK errors during grant/init/PageView. */
+  }
+}
+
 function updatePixel(choice: Choice | null) {
   currentConsent = choice;
   if (choice !== 'accepted') {
     activeGrantToken = null;
-    if (ownedPixel) {
+    pendingGrantForSdk = null;
+    if (ownedPixel && sdkState === 'ready') {
       try {
         ownedPixel('consent', 'revoke');
       } catch {
@@ -195,18 +229,21 @@ function updatePixel(choice: Choice | null) {
     activeGrantToken = consentGrantVersion;
   }
 
-  if (ownedPixel) {
-    if (!prepareSafeTrackingContext()) return;
-    try {
-      ownedPixel('consent', 'grant');
-    } catch {
-      /* Ignore SDK errors during grant. */
-    }
+  const grantToken = activeGrantToken;
+  if (!pixelId || !prepareSafeTrackingContext()) return;
+
+  if (sdkState === 'ready' && ownedPixel) {
+    activatePixelForGrant(grantToken);
+    return;
+  }
+
+  if (sdkState === 'loading') {
+    pendingGrantForSdk = grantToken;
     return;
   }
 
   // An existing Pixel means another integration owns it. Avoid adding a second.
-  if (!pixelId || browser.fbq || !prepareSafeTrackingContext()) return;
+  if (sdkState !== 'idle' || browser.fbq) return;
 
   const fbq: Pixel = (...args) => {
     if (fbq.callMethod) fbq.callMethod(...args);
@@ -217,13 +254,27 @@ function updatePixel(choice: Choice | null) {
   fbq.loaded = true;
   fbq.version = '2.0';
   ownedPixel = browser.fbq = browser._fbq = fbq;
-  fbq('consent', 'grant');
-  fbq('init', pixelId);
-  fbq('trackSingle', pixelId, 'PageView');
+  // Keep consent revoked while fbevents.js downloads; do not queue init or PageView yet.
+  fbq('consent', 'revoke');
+
+  sdkState = 'loading';
+  pendingGrantForSdk = grantToken;
 
   const script = document.createElement('script');
   script.async = true;
   script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+  script.onload = () => {
+    sdkState = 'ready';
+    const grantToActivate = pendingGrantForSdk;
+    pendingGrantForSdk = null;
+    if (grantToActivate !== null && grantToActivate === activeGrantToken) {
+      activatePixelForGrant(grantToActivate);
+    }
+  };
+  script.onerror = () => {
+    sdkState = 'failed';
+    pendingGrantForSdk = null;
+  };
   document.head.appendChild(script);
 }
 
@@ -231,6 +282,8 @@ export function captureLeadConsentToken(): number | null {
   if (
     !pixelId ||
     !ownedPixel ||
+    sdkState !== 'ready' ||
+    !pixelInitialized ||
     activeGrantToken === null ||
     currentConsent !== 'accepted' ||
     readChoice() !== 'accepted' ||
@@ -249,6 +302,8 @@ export function trackConfirmedLead(consentToken: number | null): boolean {
     activeGrantToken === null ||
     activeGrantToken !== consentToken ||
     !ownedPixel ||
+    sdkState !== 'ready' ||
+    !pixelInitialized ||
     currentConsent !== 'accepted' ||
     readChoice() !== 'accepted' ||
     !prepareSafeTrackingContext()
@@ -259,7 +314,13 @@ export function trackConfirmedLead(consentToken: number | null): boolean {
   return true;
 }
 
-export default function MarketingConsent({ isRTL }: { isRTL: boolean }) {
+export default function MarketingConsent({
+  isRTL,
+  locale,
+}: {
+  isRTL: boolean;
+  locale?: 'en' | 'ar' | 'de';
+}) {
   const [choice, setChoice] = useState<Choice | null>(readChoice);
   const [showSettings, setShowSettings] = useState(false);
 
@@ -276,6 +337,32 @@ export default function MarketingConsent({ isRTL }: { isRTL: boolean }) {
   }, []);
 
   if (!pixelId) return null;
+
+  const activeLocale = locale ?? (isRTL ? 'ar' : 'en');
+  const copy =
+    activeLocale === 'de'
+      ? {
+          settingsBtn: 'Tracking-Einstellungen',
+          title: 'Optionale Anzeigenmessung',
+          body: 'Sie können Meta optional erlauben, Ihren Besuch zu messen. Das Beratungsformular funktioniert auch ohne Zustimmung.',
+          decline: 'Ablehnen',
+          allow: 'Zustimmen',
+        }
+      : activeLocale === 'ar'
+        ? {
+            settingsBtn: 'إعدادات التتبّع',
+            title: 'قياس الإعلانات اختياري',
+            body: 'يمكنك السماح لشركة Meta بقياس زيارتك. يعمل نموذج الاستشارة أيضاً إذا رفضت.',
+            decline: 'رفض',
+            allow: 'سماح',
+          }
+        : {
+            settingsBtn: 'Tracking settings',
+            title: 'Optional ads measurement',
+            body: 'You can allow Meta to measure your visit. The consultation form works if you decline.',
+            decline: 'Decline',
+            allow: 'Allow',
+          };
 
   const select = (value: Choice) => {
     try {
@@ -294,7 +381,7 @@ export default function MarketingConsent({ isRTL }: { isRTL: boolean }) {
         className="underline underline-offset-4 hover:text-[#32241F] cursor-pointer"
         onClick={() => setShowSettings(true)}
       >
-        {isRTL ? 'إعدادات التتبّع' : 'Tracking settings'}
+        {copy.settingsBtn}
       </button>
       {(!choice || showSettings) && (
         <section
@@ -302,27 +389,23 @@ export default function MarketingConsent({ isRTL }: { isRTL: boolean }) {
           className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-lg rounded-xl border border-stone-300 bg-white p-4 text-start text-stone-900 shadow-lg sm:bottom-20"
         >
           <h2 id="estelux-tracking-title" className="font-bold">
-            {isRTL ? 'قياس الإعلانات اختياري' : 'Optional ads measurement'}
+            {copy.title}
           </h2>
-          <p className="my-2 text-sm">
-            {isRTL
-              ? 'يمكنك السماح لشركة Meta بقياس زيارتك. يعمل نموذج الاستشارة أيضاً إذا رفضت.'
-              : 'You can allow Meta to measure your visit. The consultation form works if you decline.'}
-          </p>
+          <p className="my-2 text-sm">{copy.body}</p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="rounded border border-stone-500 px-3 py-2 cursor-pointer"
+              className="rounded border border-stone-500 px-3 py-2 min-h-[44px] cursor-pointer"
               onClick={() => select('rejected')}
             >
-              {isRTL ? 'رفض' : 'Decline'}
+              {copy.decline}
             </button>
             <button
               type="button"
-              className="rounded border border-stone-500 px-3 py-2 cursor-pointer"
+              className="rounded border border-stone-500 px-3 py-2 min-h-[44px] cursor-pointer"
               onClick={() => select('accepted')}
             >
-              {isRTL ? 'سماح' : 'Allow'}
+              {copy.allow}
             </button>
           </div>
         </section>
