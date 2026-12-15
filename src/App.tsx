@@ -3,7 +3,6 @@ import MarketingConsent, {
   captureLeadConsentToken,
   trackConfirmedLead,
 } from './MarketingConsent';
-import GermanImplantPage from './GermanImplantPage';
 import {
   Phone,
   MessageCircle,
@@ -76,7 +75,7 @@ import {
  * + Live Bilingual Coordinator Dashboard (Consultation Leads Inbox & Media/Gallery Manager)
  */
 
-type Language = 'en' | 'ar';
+type Language = 'en' | 'ar' | 'de';
 type ViewMode = 'landing' | 'login' | 'admin';
 type AdminTab = 'leads' | 'media';
 type LeadStatus = 'new' | 'contacted' | 'booked' | 'archived';
@@ -935,6 +934,322 @@ const TRANSLATIONS = {
       },
     },
   },
+  de: {
+    pageTitle: 'Estelux | Premium-Medizinbehandlungen in Istanbul',
+    brandSubtitle: 'Gesund leben · Schön aussehen',
+    nav: {
+      homeAria: 'Estelux',
+      logoAlt: 'ESTELUX — Gesund leben · Schön aussehen',
+      services: 'Unsere Leistungen',
+      support: 'Patientenbetreuung',
+      reviews: 'Patientenbewertungen',
+      freeQuote: 'Kostenlose Beratung anfordern',
+      langSwitch: 'Deutsch',
+      whatsapp: 'WhatsApp',
+      instagram: 'Instagram',
+      facebook: 'Facebook',
+      whatsappAria: 'Estelux über WhatsApp kontaktieren',
+      dashboardBtn: 'Dashboard',
+      backToSite: 'Zur Landingpage',
+      returnToAdmin: 'Koordinator-Modus aktiv — Zurück zur Verwaltung',
+    },
+    hero: {
+      eyebrow: 'ESTELUX · Istanbul',
+      title: 'Premium-Medizinbehandlungen in Istanbul',
+      sloganLeft: 'Gesund leben',
+      sloganRight: 'Schön aussehen',
+      lead: 'Bei Estelux stehen Ihre Gesundheit und Zufriedenheit an erster Stelle. Unsere erfahrenen Ärztinnen und Ärzte hören auf Ihre Ziele, arbeiten nach medizinischen Standards und streben natürlich wirkende Ergebnisse an.',
+      primaryCta: 'Kostenlose Beratung anfordern',
+      whatsappCta: 'WhatsApp',
+      whatsappPrefill:
+        'Hallo EsteLux-Team, ich interessiere mich für eine kostenlose Beratung zu medizinischen Behandlungen in Istanbul.',
+      casePrefix: 'Fall #',
+      quickLinks: [
+        { id: 'dental' as SpecialtyCategory, label: 'Zahnästhetik' },
+        { id: 'hair' as SpecialtyCategory, label: 'Haartransplantation' },
+        { id: 'plastic' as SpecialtyCategory, label: 'Plastische Chirurgie' },
+        { id: 'spine' as SpecialtyCategory, label: 'Wirbelsäulenchirurgie' },
+      ],
+    },
+    specialtiesSection: {
+      heading: 'Unsere medizinischen Leistungen',
+      enlargePrefix: 'Vergrößern',
+      consultCta: 'Kostenlose Beratung anfordern',
+      dental: {
+        id: 'dental' as SpecialtyCategory,
+        title: 'Zahnchirurgie & Ästhetische Zahnmedizin',
+        desc: 'Hollywood Smile, E-Max-Veneers, Zirkonkronen, Zahnimplantate und komplette Mundrehabilitation. Die Behandlungsplanung berücksichtigt Gesichtsharmonie, Bisslage und Funktion im Alltag.',
+      },
+      hair: {
+        id: 'hair' as SpecialtyCategory,
+        title: 'Haartransplantation',
+        desc: 'Erfahrene Ärztinnen und Ärzte führen Haartransplantationen mit modernen Methoden wie DHI und Saphir-FUE durch. Haarlinie, Wuchsrichtung und Dichte orientieren sich an Ihren Gesichtszügen und Ihrem natürlichen Haarwuchs.',
+      },
+      plastic: {
+        id: 'plastic' as SpecialtyCategory,
+        title: 'Plastische & Ästhetische Chirurgie',
+        faceTitle: 'Gesicht',
+        faceDesc:
+          'Facelifting, Halsstraffung, Lidkorrektur, Nasenkorrektur und mehr. Jeder Eingriff wird auf ein frischeres, jugendlicheres Erscheinungsbild bei Erhalt Ihrer natürlichen Gesichtszüge abgestimmt.',
+        bodyTitle: 'Körper',
+        bodyDesc:
+          'Körperformung und ästhetische Chirurgie für Frauen und Männer, darunter Bauchdeckenstraffung, VASER-Fettabsaugung, Gynäkomastie-Korrektur, Brustvergrößerung, Bruststraffung und mehr.',
+      },
+      spine: {
+        id: 'spine' as SpecialtyCategory,
+        title: 'Wirbelsäulenchirurgie & Behandlung von Wirbelsäulenerkrankungen',
+        desc: 'Fachärztliche Abklärung zur Bestimmung der Beschwerdeursache und Besprechung geeigneter Behandlungsoptionen auf Grundlage Ihrer Diagnose.',
+        experience: 'Über 30 Jahre Erfahrung in der Wirbelsäulenchirurgie',
+        offerings: [
+          'Bandscheibenvorfall sowie Nacken- und Rückenschmerzen',
+          'Skoliose und Wirbelsäulendeformitäten',
+          'Kyphose und Störungen der Wirbelsäulenstatik',
+          'Chirurgische und nicht-chirurgische Behandlungen',
+          'Moderne robotergestützte Wirbelsäulenchirurgie',
+        ],
+      },
+    },
+    support: {
+      heading: 'Patientenbetreuung',
+      items: [
+        {
+          title: 'Private VIP-Transfers',
+          desc: 'Tür-zu-Tür-Service zwischen Flughafen, Hotel und Klinik oder Krankenhaus.',
+        },
+        {
+          title: 'Hotelbuchung',
+          desc: 'Hotelreservierungen auf Wunsch organisiert.',
+        },
+        {
+          title: 'Sprachliche Begleitung',
+          desc: 'Kommunikationsunterstützung für internationale Patientinnen und Patienten, unter anderem auf Deutsch, Englisch, Arabisch, Französisch und Spanisch.',
+        },
+        {
+          title: 'Persönliche Patientenbetreuung',
+          desc: 'Eine feste Ansprechperson begleitet Sie von der Diagnose und Behandlungsplanung über Ihre Ankunft in Istanbul bis zum Eingriff – und bleibt auch nach Ihrer Rückkehr erreichbar.',
+        },
+      ],
+    },
+    social: {
+      heading: 'Kontakt zu Estelux',
+      instagram: 'Instagram',
+      facebook: 'Facebook',
+      whatsapp: 'WhatsApp',
+    },
+    reviews: {
+      heading: 'Patientenbewertungen',
+      items: [
+        {
+          quote:
+            '„Ein herzliches Dankeschön an EsteLux und besonders an Manar für den herzlichen Empfang und die Betreuung – von der Ankunft am Flughafen bis ins Krankenhaus, vor und nach dem Eingriff. Selbst als ich mich einen Tag vor der Abreise für ein Zahnbleaching entschied, übertraf das Ergebnis meine Erwartungen. Man findet in Istanbul kein vertrauenswürdigeres Krankenhaus, medizinisches Team oder Fachärzte.“',
+          cite: 'Zaid',
+          featured: true,
+        },
+        {
+          quote:
+            '„Ihr Team hat großartige Arbeit geleistet. Ich habe so viele Komplimente für mein schönes Lächeln bekommen – ich könnte nicht glücklicher sein.“',
+          cite: 'Darry',
+        },
+        {
+          quote:
+            '„Gott sei Dank, ich bin wirklich so glücklich – es ist definitiv ein riesiger Unterschied!“',
+          cite: 'Reem',
+        },
+        {
+          quote: '„So ein schönes und gelungenes Ergebnis …“',
+          cite: 'Tawfik',
+        },
+        {
+          quote: '„Guten Tag, mir geht es hervorragend; hier ist ein Foto für Sie.“',
+          cite: 'Nickola',
+        },
+      ],
+    },
+    form: {
+      heading: 'Kostenlose Beratung anfordern',
+      intro:
+        'Teilen Sie uns mit, welche Behandlung für Sie interessant ist und wann Sie reisen möchten. Unser Team meldet sich per WhatsApp bei Ihnen für Ihre kostenlose Beratung.',
+      timelineLabel: 'Wann planen Sie Ihren Aufenthalt in Istanbul?',
+      timelines: [
+        { value: 'soon', label: 'So bald wie möglich' },
+        { value: '1-3-months', label: '1–3 Monate' },
+        { value: 'later', label: '3+ Monate' },
+        { value: 'quote', label: 'Preisanfrage' },
+      ],
+      countryCodeAria: 'Ländervorwahl',
+      fullName: 'Vollständiger Name',
+      fullNamePlaceholder: 'Vollständiger Name',
+      whatsapp: 'WhatsApp-Nummer (mit Ländervorwahl)',
+      whatsappPlaceholder: '170 000 0000',
+      country: 'Wohnsitzland',
+      countryPlaceholder: 'Wohnsitzland',
+      serviceLabel: 'Gewünschte Behandlung',
+      servicePlaceholder: 'Behandlung auswählen',
+      services: [
+        { value: 'dental', label: 'Zahnchirurgie & Ästhetische Zahnmedizin' },
+        { value: 'hair', label: 'Haartransplantation' },
+        { value: 'plastic', label: 'Plastische & Ästhetische Chirurgie' },
+        { value: 'spine', label: 'Wirbelsäulenchirurgie & Wirbelsäulenerkrankungen' },
+        { value: 'unsure', label: 'Ich bin mir noch nicht sicher' },
+      ],
+      arrivalDate: 'Voraussichtliches Anreisedatum (optional)',
+      email: 'E-Mail-Adresse (optional)',
+      emailPlaceholder: 'name@beispiel.de',
+      message: 'Behandlungsziele oder Fragen (optional)',
+      messagePlaceholder:
+        'Teilen Sie uns Ihre Ziele, Fragen oder Hinweise für unsere Ärztinnen und Ärzte mit...',
+      consent:
+        'Ich bin damit einverstanden, dass Estelux mich bezüglich meiner Anfrage kontaktiert.',
+      submit: 'Beratungsanfrage senden',
+      submitting: 'Anfrage wird gesendet...',
+      errors: {
+        name: 'Bitte geben Sie Ihren vollständigen Namen ein.',
+        phone: 'Bitte geben Sie eine gültige WhatsApp-Nummer ein.',
+        country: 'Bitte geben Sie Ihr Wohnsitzland ein.',
+        service: 'Bitte wählen Sie eine Behandlung aus.',
+        email: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+        consent: 'Bitte stimmen Sie der Kontaktaufnahme zu, um fortzufahren.',
+        submitFailed:
+          'Ihre Anfrage konnte gerade nicht gespeichert werden. Bitte versuchen Sie es erneut oder schreiben Sie uns direkt per WhatsApp.',
+      },
+      confirmTitle: 'Beratungsanfrage erhalten!',
+      confirmBody:
+        'Vielen Dank. Unser Team wird sich über WhatsApp für Ihre kostenlose Beratung bei Ihnen melden. Sie können Ihre Anfrage auch direkt über WhatsApp unten senden.',
+      confirmWaBtn: 'Auf WhatsApp fortfahren',
+      resetBtn: 'Weitere Anfrage senden',
+      waSummaryIntro: 'Hallo Estelux, ich möchte eine kostenlose Beratung anfordern.',
+      waFieldName: 'Name',
+      waFieldPhone: 'WhatsApp',
+      waFieldCountry: 'Land',
+      waFieldEmail: 'E-Mail',
+      waFieldService: 'Gewünschte Behandlung',
+      waFieldTimeline: 'Reisezeitraum',
+      waFieldArrival: 'Voraussichtliches Anreisedatum',
+      waFieldNotes: 'Behandlungsziele / Fragen',
+    },
+    lightbox: {
+      close: 'Schließen',
+      prev: 'Vorheriger Fall',
+      next: 'Nächster Fall',
+      cta: 'Kostenlose Beratung anfordern',
+    },
+    footer: {
+      location: 'Istanbul, Türkei',
+      whatsappLabel: 'WhatsApp',
+      privacy: 'Datenschutz',
+      rights: `© ${new Date().getFullYear()} ESTELUX. Alle Rechte vorbehalten.`,
+      privacyTitle: 'Datenschutz & Medizinische Vertraulichkeit',
+      privacyText:
+        'Estelux schützt Ihre persönlichen Angaben und medizinischen Anfragen streng nach internationalen Datenschutzstandards. Ihre übermittelten Daten werden ausschließlich von unserem medizinischen Koordinationsteam und unseren Ärztinnen und Ärzten zur Vorbereitung Ihrer Beratung eingesehen und niemals an Dritte weitergegeben.',
+      close: 'Schließen',
+    },
+    admin: {
+      loginTitle: 'ESTELUX Koordinator-Portal',
+      loginSub: 'Geben Sie Ihre Sicherheits-PIN ein, um Beratungsanfragen und Galeriebilder zu verwalten.',
+      pinPlaceholder: 'Sicherheits-PIN eingeben',
+      pinError: 'Falsche PIN. Bitte versuchen Sie es erneut.',
+      rateLimitError: 'Zu viele Fehlversuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.',
+      loginNetworkError: 'Verbindung zum Server fehlgeschlagen. Bitte versuchen Sie es erneut.',
+      sessionExpired: 'Sitzung abgelaufen. Bitte melden Sie sich erneut an.',
+      loginBtn: 'Dashboard entsperren',
+      cancelBtn: 'Zurück zur Landingpage',
+      portalTitle: 'ESTELUX Kontrollzentrum',
+      portalSub: 'Live-Synchronisation mit der öffentlichen Landingpage',
+      logout: 'Sperren & Beenden',
+      changePinBtn: 'PIN ändern',
+      pinModal: {
+        title: 'Dashboard-PIN ändern',
+        sub: 'Aktualisieren Sie die Sicherheits-PIN für den Zugriff auf das ESTELUX Koordinator-Dashboard.',
+        currentLabel: 'Aktuelle PIN',
+        newLabel: 'Neue PIN (mind. 4 Zeichen)',
+        confirmLabel: 'Neue PIN bestätigen',
+        saveBtn: 'PIN aktualisieren',
+        errCurrent: 'Die aktuelle PIN ist falsch.',
+        errLength: 'Die neue PIN muss mindestens 4 Zeichen lang sein.',
+        errMismatch: 'Neue PIN und Bestätigung stimmen nicht überein.',
+        successToast: 'Dashboard-PIN erfolgreich aktualisiert!',
+      },
+      tabLeads: 'Beratungsanfragen',
+      tabMedia: 'Galerie & Fotos verwalten',
+      stats: {
+        total: 'Anfragen gesamt',
+        new: 'Neue Anfragen',
+        booked: 'Bestätigte Buchungen',
+        activePhotos: 'Aktive Galeriefälle',
+      },
+      leads: {
+        searchPlaceholder: 'Nach Name, Telefon, Land oder Notiz suchen...',
+        filterAll: 'Alle',
+        statusNew: 'Neu',
+        statusContacted: 'Kontaktiert',
+        statusBooked: 'Gebucht',
+        statusArchived: 'Archiviert',
+        exportCsv: 'CSV exportieren',
+        refresh: 'Aktualisieren',
+        loading: 'Anfragen werden geladen...',
+        loadError: 'Anfragen konnten nicht vom Server geladen werden.',
+        retry: 'Erneut versuchen',
+        deletedToast: 'Anfrage dauerhaft gelöscht.',
+        actionFailed: 'Änderung konnte nicht auf dem Server gespeichert werden. Bitte erneut versuchen.',
+        empty: 'Keine Beratungsanfragen entsprechen dem aktuellen Filter.',
+        emptyNoLeads: 'Noch keine Beratungsanfragen vorhanden.',
+        patient: 'Patient',
+        service: 'Gewünschte Behandlung',
+        timeline: 'Reisezeitraum',
+        arrivalDate: 'Anreisedatum',
+        country: 'Land',
+        whatsapp: 'WhatsApp',
+        email: 'E-Mail',
+        notProvided: 'Nicht angegeben',
+        message: 'Behandlungsziele / Fragen',
+        noMessage: 'Keine zusätzlichen Hinweise angegeben.',
+        notesLabel: 'Interne Koordinator-Notizen',
+        notesPlaceholder: 'Flugdaten, Röntgenstatus oder Rückrufnotizen hinzufügen...',
+        whatsappReply: 'Per WhatsApp antworten',
+        deleteConfirm: 'Zum Löschen erneut klicken',
+        deleteBtn: 'Löschen',
+        waReplyGreeting: (name: string, service: string) =>
+          `Hallo ${name}, vielen Dank für Ihre Anfrage bei Estelux bezüglich ${service}. Unser medizinisches Koordinationsteam unterstützt Sie gerne bei Ihrer kostenlosen Beratung.`,
+      },
+      media: {
+        brandSectionTitle: 'Markenlogo & Hero-Bild',
+        brandSectionSub: 'Laden Sie ein Bild von Ihrem Gerät hoch oder fügen Sie eine Bild-URL ein. Änderungen erscheinen sofort auf der Landingpage.',
+        logoLabel: 'ESTELUX Markenlogo',
+        heroPhotoLabel: 'Hero-Bild',
+        uploadBtn: 'Datei hochladen',
+        urlPlaceholder: 'Oder Bild-URL einfügen (https://...)',
+        applyUrl: 'Übernehmen',
+        resetDefaults: 'Alle Medien zurücksetzen',
+        addCaseTitle: 'Neuen Vorher-Nachher-Fall hinzufügen',
+        addCaseSub: 'Laden Sie ein klinisches Foto hoch und geben Sie Titel an.',
+        caseTitleEn: 'Titel (Englisch)',
+        caseTitleEnPh: 'z. B. Hollywood Smile',
+        caseTitleAr: 'Titel (Arabisch)',
+        caseTitleArPh: 'مثال: هوليوود سمايل',
+        caseCategory: 'Fachbereich',
+        catDental: 'Zahnchirurgie & Ästhetische Zahnmedizin',
+        catHair: 'Haartransplantation',
+        catPlastic: 'Plastische & Ästhetische Chirurgie',
+        catSpine: 'Wirbelsäulenchirurgie',
+        caseCaptionEn: 'Kurzbeschreibung (Englisch)',
+        caseCaptionAr: 'Kurzbeschreibung (Arabisch)',
+        choosePhoto: 'Foto vom Gerät auswählen',
+        orImageUrl: 'Oder Bild-URL einfügen',
+        addCaseBtn: 'In Galerie veröffentlichen',
+        manageCasesTitle: 'Klinische Galeriefälle verwalten',
+        manageCasesSub: 'Titel & Beschreibungen bearbeiten, Sichtbarkeit umschalten, sortieren oder löschen.',
+        visibleBadge: 'Auf der Website sichtbar',
+        hiddenBadge: 'Ausgeblendet',
+        editBtn: 'Details bearbeiten',
+        saveBtn: 'Änderungen speichern',
+        cancelEdit: 'Abbrechen',
+        moveUp: 'Nach oben',
+        moveDown: 'Nach unten',
+        toggleVisibility: 'Sichtbarkeit umschalten',
+        savedToast: 'Änderungen gespeichert & live synchronisiert!',
+      },
+    },
+  },
 };
 
 const toArabicDigits = (num: number | string) =>
@@ -1028,10 +1343,7 @@ export function App() {
   };
 
   const initialLocale = resolveInitialLocale();
-  const [isGermanRoute, setIsGermanRoute] = useState<boolean>(
-    () => !isSecretAdminUrl() && initialLocale === 'de'
-  );
-  const [lang, setLang] = useState<Language>(() => (initialLocale === 'ar' ? 'ar' : 'en'));
+  const [lang, setLang] = useState<Language>(() => initialLocale);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [adminToken, setAdminToken] = useState<string>(() => {
@@ -1114,7 +1426,9 @@ export function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Consultation Form State
-  const [selectedServiceValue, setSelectedServiceValue] = useState<string>('');
+  const [selectedServiceValue, setSelectedServiceValue] = useState<string>(() =>
+    isGermanImplantRoute() ? 'dental' : ''
+  );
   const [selectedTimeline, setSelectedTimeline] = useState<string>('soon');
   const [fullName, setFullName] = useState('');
   const [countryCode, setCountryCode] = useState('+90');
@@ -1267,16 +1581,10 @@ export function App() {
   }, [view, adminToken]);
 
   useEffect(() => {
-    if (view === 'landing' && isGermanRoute) {
-      if (typeof window !== 'undefined' && !isGermanImplantRoute()) {
-        window.history.replaceState(null, '', '/de/zahnimplantate');
-      }
-      return;
-    }
     document.documentElement.lang = lang;
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
     document.title = t.pageTitle;
-  }, [lang, isRTL, t.pageTitle, view, isGermanRoute]);
+  }, [lang, isRTL, t.pageTitle]);
 
   const switchSiteLocale = (target: SiteLocale) => {
     try {
@@ -1284,25 +1592,27 @@ export function App() {
     } catch {
       // Ignore storage errors
     }
-    if (target === 'de') {
-      if (typeof window !== 'undefined') {
-        window.history.pushState(null, '', '/de/zahnimplantate');
-      }
-      setIsGermanRoute(true);
-      setView('landing');
-      return;
-    }
     if (typeof window !== 'undefined' && view === 'landing') {
-      window.history.pushState(null, '', `/?lang=${target}`);
+      const nextUrl =
+        target === 'de' && isGermanImplantRoute()
+          ? '/de/zahnimplantate'
+          : `/?lang=${target}`;
+      window.history.pushState(null, '', nextUrl);
     }
     setLang(target);
-    setIsGermanRoute(false);
   };
 
-  // Sync secret admin route & /de/zahnimplantate route on hashchange / popstate
+  // Sync secret admin route & language URL on hashchange / popstate
   useEffect(() => {
     const syncRoute = () => {
-      setIsGermanRoute(isGermanImplantRoute());
+      if (isGermanImplantRoute()) {
+        setLang('de');
+      } else {
+        const p = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
+        if (p === 'en' || p === 'ar' || p === 'de') {
+          setLang(p);
+        }
+      }
       if (isSecretAdminUrl()) {
         setView(isAuthenticated ? 'admin' : 'login');
       } else {
@@ -1793,19 +2103,6 @@ export function App() {
     );
   };
 
-  if (view === 'landing' && isGermanRoute) {
-    return (
-      <GermanImplantPage
-        onNavigateLanguage={(targetLang) => switchSiteLocale(targetLang)}
-        onLeadCreated={(savedLead) => {
-          if (adminToken) {
-            setLeads((prev) => [savedLead, ...prev]);
-          }
-        }}
-      />
-    );
-  }
-
   return (
     <div
       id="top"
@@ -1957,18 +2254,18 @@ export function App() {
               aria-label="Language switcher"
               dir="ltr"
             >
-              {view === 'landing' && (
-                <a
-                  href="/de/zahnimplantate"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    switchSiteLocale('de');
-                  }}
-                  className="px-1.5 sm:px-2.5 min-h-[40px] inline-flex items-center rounded-lg text-[#4A3F3B] hover:text-[#884838]"
-                >
-                  DE
-                </a>
-              )}
+              <button
+                type="button"
+                aria-pressed={lang === 'de'}
+                onClick={() => switchSiteLocale('de')}
+                className={`px-1.5 sm:px-2.5 min-h-[40px] inline-flex items-center rounded-lg transition-colors cursor-pointer ${
+                  lang === 'de'
+                    ? 'bg-[#884838] text-white'
+                    : 'text-[#4A3F3B] hover:text-[#884838]'
+                }`}
+              >
+                DE
+              </button>
               <button
                 type="button"
                 aria-pressed={lang === 'en'}
@@ -3858,7 +4155,7 @@ export function App() {
               {t.footer.privacy}
             </button>
 
-            {view === 'landing' && <MarketingConsent isRTL={isRTL} />}
+            {view === 'landing' && <MarketingConsent isRTL={isRTL} locale={lang} />}
 
             <span>{t.footer.rights}</span>
           </div>
