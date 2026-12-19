@@ -4147,14 +4147,7 @@ export function App() {
               <span dir="ltr">{WHATSAPP_DISPLAY}</span>
             </a>
 
-            {lang === 'de' ? (
-              <a
-                href="/de/datenschutz/"
-                className="underline underline-offset-4 hover:text-[#32241F]"
-              >
-                {t.footer.privacy}
-              </a>
-            ) : (
+            {lang !== 'de' && (
               <button
                 type="button"
                 onClick={() => setPrivacyOpen(true)}
@@ -4163,6 +4156,12 @@ export function App() {
                 {t.footer.privacy}
               </button>
             )}
+            <a
+              href={lang === 'de' ? '/de/datenschutz/' : lang === 'ar' ? '/ar/privacy/' : '/en/privacy/'}
+              className="underline underline-offset-4 hover:text-[#32241F]"
+            >
+              {lang === 'de' ? 'Datenschutz zur Rückrufanfrage' : lang === 'ar' ? 'خصوصية طلب معاودة الاتصال' : 'Callback Privacy Notice'}
+            </a>
 
             {view === 'landing' && <MarketingConsent isRTL={isRTL} locale={lang} />}
 
