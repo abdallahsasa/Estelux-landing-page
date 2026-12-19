@@ -4147,13 +4147,22 @@ export function App() {
               <span dir="ltr">{WHATSAPP_DISPLAY}</span>
             </a>
 
-            <button
-              type="button"
-              onClick={() => setPrivacyOpen(true)}
-              className="underline underline-offset-4 hover:text-[#32241F] cursor-pointer"
-            >
-              {t.footer.privacy}
-            </button>
+            {lang === 'de' ? (
+              <a
+                href="/de/datenschutz/"
+                className="underline underline-offset-4 hover:text-[#32241F]"
+              >
+                {t.footer.privacy}
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPrivacyOpen(true)}
+                className="underline underline-offset-4 hover:text-[#32241F] cursor-pointer"
+              >
+                {t.footer.privacy}
+              </button>
+            )}
 
             {view === 'landing' && <MarketingConsent isRTL={isRTL} locale={lang} />}
 
